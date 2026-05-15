@@ -1,4 +1,4 @@
-"""OpenTelemetry → Langfuse observability setup for the PydanticAI agent."""
+"""OpenTelemetry -> Langfuse observability setup for the PydanticAI agent."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def setup_observability(public_key: str, secret_key: str, host: str) -> None:
         trace.set_tracer_provider(provider)
 
         Agent.instrument_all()
-        logger.info("Langfuse observability enabled → %s", host)
+        logger.info("Langfuse observability enabled -> %s", host)
 
     except ImportError:
         logger.warning("opentelemetry packages not installed — skipping observability.")

@@ -315,7 +315,7 @@ async def populate(db_path: str) -> None:
             total_tracks += len(tracks)
 
         logger.info(
-            "Database populated: %d artists, %d albums, %d tracks → %s",
+            "Database populated: %d artists, %d albums, %d tracks -> %s",
             len(ARTISTS), total_albums, total_tracks, db_path,
         )
 

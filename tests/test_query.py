@@ -152,7 +152,7 @@ HAVE_API_KEY = bool(os.environ.get("OPENAI_API_KEY"))
 @pytest.mark.asyncio
 @pytest.mark.skipif(not HAVE_API_KEY, reason="OPENAI_API_KEY not set")
 async def test_end_to_end_query() -> None:
-    """Full pipeline test: question → SQL → results (requires real API key)."""
+    """Full pipeline test: question -> SQL -> results (requires real API key)."""
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as ac:

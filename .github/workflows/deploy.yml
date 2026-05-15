@@ -5,9 +5,10 @@ on:
     branches: [main]
 
 env:
+  PROJECT_ID: spotify-text2sql
   REGION: us-central1
   SERVICE: spotify-text2sql
-  IMAGE: us-central1-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/spotify-text2sql/api
+  IMAGE: us-central1-docker.pkg.dev/spotify-text2sql/spotify-text2sql/api
 
 jobs:
   deploy:
@@ -24,7 +25,8 @@ jobs:
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          workload_identity_provider: projects/165745100673/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+          service_account: github-deployer@spotify-text2sql.iam.gserviceaccount.com
 
       - name: Set up gcloud
         uses: google-github-actions/setup-gcloud@v2
@@ -48,6 +50,7 @@ jobs:
           image: ${{ env.IMAGE }}:${{ github.sha }}
           region: ${{ env.REGION }}
           flags: >-
+            --service-account=spotify-text2sql-runner@spotify-text2sql.iam.gserviceaccount.com
             --min-instances=0
             --max-instances=5
             --memory=512Mi
@@ -58,9 +61,7 @@ jobs:
             --allow-unauthenticated
             --port=8080
           secrets: |
-            OPENAI_API_KEY=openai-api-key:latest
-            LANGFUSE_PUBLIC_KEY=langfuse-public-key:latest
-            LANGFUSE_SECRET_KEY=langfuse-secret-key:latest
+            APP_CREDENTIALS=app-credentials:latest
           env_vars: |
             MODEL_NAME=gpt-4o-mini
             LOG_LEVEL=INFO

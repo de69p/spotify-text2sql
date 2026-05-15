@@ -20,7 +20,7 @@ POST /query  {"question": "Top 5 artists by avg popularity?"}
   │  1. Inject DB schema into system prompt              │
   │  2. GPT-4o-mini generates SQL                        │
   │  3. Tool call: execute_sql(sql)  ──► SQLite (async)  │
-  │  4. If error → agent sees error, retries (≤3 times)  │
+  │  4. If error -> agent sees error, retries (≤3 times)  │
   │  5. Return structured SQLResult                      │
   └──────────────────────────────────────────────────────┘
       │

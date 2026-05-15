@@ -166,7 +166,7 @@ async def query(body: QueryRequest) -> QueryResponse:
 async def query_stream(body: QueryRequest) -> StreamingResponse:
     """
     Same as /query but streams Server-Sent Events so the UI can show
-    progress in real time: sql_attempt → sql_success/error → result.
+    progress in real time: sql_attempt -> sql_success/error -> result.
     """
     logger.info("Stream request: %r", body.question)
 
