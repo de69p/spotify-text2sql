@@ -1,6 +1,6 @@
 """Pydantic models for API request/response and agent output."""
 
-from typing import Any
+from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 
@@ -31,6 +31,10 @@ class QueryResponse(BaseModel):
         default=0,
         description="Number of self-correction retries needed before success.",
     )
+    confidence: Literal["high", "medium", "low"] = Field(
+        default="medium",
+        description="Agent's confidence in the generated SQL.",
+    )
 
 
 class HealthResponse(BaseModel):
@@ -52,3 +56,7 @@ class SQLResult(BaseModel):
         ..., description="Concise explanation of the SQL and what the results mean."
     )
     retries: int = Field(default=0, description="Retry count needed to get valid SQL.")
+    confidence: Literal["high", "medium", "low"] = Field(
+        default="medium",
+        description="Agent confidence: high = unambiguous query, medium = moderate complexity, low = ambiguous.",
+    )

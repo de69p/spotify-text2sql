@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spotify Text-to-SQL</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0d;
+      --surface: #1a1a1a;
+      --border: #2a2a2a;
+      --accent: #1db954;
+      --accent-dim: #158a3e;
+      --text: #e8e8e8;
+      --muted: #888;
+      --error: #e05c5c;
+      --code-bg: #111;
+      --radius: 10px;
+      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 20px 32px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    header svg { flex-shrink: 0; }
+
+    header h1 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    header span {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-left: auto;
+    }
+
+    main {
+      flex: 1;
+      max-width: 860px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 32px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .example-btn {
+      font-size: 0.8rem;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all .15s;
+    }
+
+    .example-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    #question {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: 0.95rem;
+      padding: 12px 16px;
+      outline: none;
+      transition: border-color .15s;
+    }
+
+    #question:focus { border-color: var(--accent); }
+    #question::placeholder { color: var(--muted); }
+
+    #submit {
+      padding: 12px 22px;
+      background: var(--accent);
+      color: #000;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background .15s;
+      white-space: nowrap;
+    }
+
+    #submit:hover { background: #1ed760; }
+    #submit:disabled { background: var(--accent-dim); cursor: not-allowed; }
+
+    #output { display: flex; flex-direction: column; gap: 16px; }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 10px 16px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .confidence-badge {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 100px;
+      text-transform: lowercase;
+      font-weight: 500;
+    }
+
+    .confidence-high   { background: #1a3d2b; color: #4ade80; }
+    .confidence-medium { background: #3d3218; color: #facc15; }
+    .confidence-low    { background: #3d1a1a; color: #f87171; }
+
+    pre {
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.6;
+      overflow-x: auto;
+      background: var(--code-bg);
+      color: #c9d1d9;
+    }
+
+    .explanation {
+      padding: 14px 16px;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      color: var(--text);
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th {
+      padding: 9px 14px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--code-bg);
+    }
+
+    td {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,.03); }
+
+    .error-card {
+      background: #1f0f0f;
+      border: 1px solid #5c2020;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      color: var(--error);
+      font-size: 0.88rem;
+    }
+
+    .meta-row {
+      display: flex;
+      gap: 16px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+      <circle cx="12" cy="12" r="11" stroke="#1db954" stroke-width="1.5"/>
+      <path d="M7 14.5c2.5-1 5.5-1.2 8.5 0M7.5 11c3-1.2 6.5-1.2 9 0M8 7.5c2.5-.8 5.5-.8 8 0"
+            stroke="#1db954" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <h1>Spotify Text-to-SQL</h1>
+    <span>GPT-4o-mini · PydanticAI · SQLite</span>
+  </header>
+
+  <main>
+    <div class="examples" id="examples">
+      <button class="example-btn">Top 5 artists by popularity?</button>
+      <button class="example-btn">Most danceable albums?</button>
+      <button class="example-btn">Which artists have explicit tracks?</button>
+      <button class="example-btn">Average track duration per artist?</button>
+      <button class="example-btn">Fastest tracks by BPM?</button>
+    </div>
+
+    <div class="input-row">
+      <input id="question" type="text" placeholder="Ask anything about the Spotify dataset…" autocomplete="off" />
+      <button id="submit">Ask →</button>
+    </div>
+
+    <div id="output"></div>
+  </main>
+
+  <script>
+    const input   = document.getElementById('question');
+    const submit  = document.getElementById('submit');
+    const output  = document.getElementById('output');
+
+    document.querySelectorAll('.example-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        input.value = btn.textContent;
+        input.focus();
+      });
+    });
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); run(); }
+    });
+
+    submit.addEventListener('click', run);
+
+    async function run() {
+      const q = input.value.trim();
+      if (!q) return;
+
+      submit.disabled = true;
+      output.innerHTML = '';
+
+      const statusEl = el('div', 'status-bar', `<div class="spinner"></div><span>Generating SQL…</span>`);
+      output.appendChild(statusEl);
+
+      try {
+        const resp = await fetch('/query/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q }),
+        });
+
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+        const reader  = resp.body.getReader();
+        const decoder = new TextDecoder();
+        let   buffer  = '';
+        let   sqlCardBody = null;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop();
+
+          for (const line of lines) {
+            if (!line.startsWith('data: ') || line === 'data: [DONE]') continue;
+            let data;
+            try { data = JSON.parse(line.slice(6)); } catch { continue; }
+            handleEvent(data);
+          }
+        }
+
+        function handleEvent(data) {
+          if (data.type === 'status') {
+            statusEl.querySelector('span').textContent = data.message;
+
+          } else if (data.type === 'sql_attempt') {
+            statusEl.querySelector('span').textContent = 'Executing SQL…';
+            if (!sqlCardBody) {
+              const card = makeCard('Generated SQL');
+              sqlCardBody = card.querySelector('pre');
+              output.insertBefore(card, statusEl);
+            }
+            sqlCardBody.textContent = data.sql;
+
+          } else if (data.type === 'sql_success') {
+            statusEl.querySelector('span').textContent = `Done — ${data.row_count} row(s) returned`;
+
+          } else if (data.type === 'sql_error') {
+            statusEl.querySelector('span').textContent = 'Retrying after SQL error…';
+
+          } else if (data.type === 'result') {
+            const d = data.data;
+            statusEl.remove();
+
+            // SQL card (if not already shown)
+            if (!sqlCardBody) {
+              const card = makeCard('Generated SQL', confidenceBadge(d.confidence));
+              card.querySelector('pre').textContent = d.sql;
+              output.appendChild(card);
+            } else {
+              const hdr = sqlCardBody.closest('.card').querySelector('.card-header');
+              hdr.appendChild(confidenceBadge(d.confidence));
+            }
+
+            // Explanation
+            const expCard = makeCard('Explanation');
+            expCard.querySelector('pre').outerHTML = `<div class="explanation">${escHtml(d.explanation)}</div>`;
+            expCard.querySelector('.explanation'); // re-query not needed, just structure
+            output.appendChild(expCard);
+
+            // Results table
+            if (d.result && d.result.length > 0) {
+              const tblCard = makeCard(`Results <span style="font-weight:400;color:var(--muted)">(${d.result.length} rows)</span>`);
+              tblCard.querySelector('pre').outerHTML = buildTable(d.result);
+              output.appendChild(tblCard);
+            }
+
+            // Meta
+            const meta = el('div', 'meta-row',
+              `<span>Retries: ${d.retries}</span><span>Rows: ${(d.result||[]).length}</span>`);
+            output.appendChild(meta);
+
+          } else if (data.type === 'error') {
+            statusEl.remove();
+            output.appendChild(el('div', 'error-card', `Error: ${escHtml(data.message)}`));
+          }
+        }
+
+      } catch (err) {
+        output.innerHTML = '';
+        output.appendChild(el('div', 'error-card', `Request failed: ${escHtml(err.message)}`));
+      } finally {
+        submit.disabled = false;
+      }
+    }
+
+    function makeCard(title, badge) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      const hdr = document.createElement('div');
+      hdr.className = 'card-header';
+      hdr.innerHTML = title;
+      if (badge) hdr.appendChild(badge);
+      const pre = document.createElement('pre');
+      card.appendChild(hdr);
+      card.appendChild(pre);
+      return card;
+    }
+
+    function confidenceBadge(level) {
+      const b = document.createElement('span');
+      b.className = `confidence-badge confidence-${level}`;
+      b.textContent = level;
+      return b;
+    }
+
+    function buildTable(rows) {
+      const cols = Object.keys(rows[0]);
+      const ths = cols.map(c => `<th>${escHtml(c)}</th>`).join('');
+      const trs = rows.map(row =>
+        `<tr>${cols.map(c => `<td>${escHtml(String(row[c] ?? ''))}</td>`).join('')}</tr>`
+      ).join('');
+      return `<div class="table-wrap"><table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`;
+    }
+
+    function el(tag, cls, html = '') {
+      const e = document.createElement(tag);
+      e.className = cls;
+      e.innerHTML = html;
+      return e;
+    }
+
+    function escHtml(s) {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+  </script>
+</body>
+</html>

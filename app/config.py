@@ -29,3 +29,15 @@ class Settings(BaseSettings):
 
     log_level: str = "INFO"
     """Python logging level (DEBUG, INFO, WARNING, ERROR)."""
+
+    port: int = 8080
+    """HTTP port for the server (Cloud Run injects $PORT automatically)."""
+
+    langfuse_public_key: str = ""
+    """Langfuse public key for OTEL tracing (optional)."""
+
+    langfuse_secret_key: str = ""
+    """Langfuse secret key for OTEL tracing (optional)."""
+
+    langfuse_host: str = "https://cloud.langfuse.com"
+    """Langfuse host URL."""
